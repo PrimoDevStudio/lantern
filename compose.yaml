@@ -1,0 +1,18 @@
+services:
+  lantern:
+    build: .
+    # Host networking lets the mobile app find the server on your network.
+    network_mode: host
+    environment:
+      LANTERN_LIBRARY: /media
+      LANTERN_NAME: home-server
+    volumes:
+      - lantern-data:/data
+      - /path/to/your/media:/media:ro
+    # Uncomment to use an Intel or AMD GPU for conversion:
+    # devices:
+    #   - /dev/dri:/dev/dri
+    restart: unless-stopped
+
+volumes:
+  lantern-data:

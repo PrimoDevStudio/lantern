@@ -1,0 +1,27 @@
+export default defineNuxtConfig({
+  compatibilityDate: '2026-01-01',
+  ssr: false,
+  devtools: { enabled: false },
+  css: [
+    '@fontsource/manrope/400.css',
+    '@fontsource/manrope/500.css',
+    '@fontsource/manrope/600.css',
+    '@fontsource/manrope/700.css',
+    '@fontsource/manrope/800.css',
+    '~/assets/main.css',
+  ],
+  app: {
+    head: {
+      title: 'Lantern',
+      htmlAttrs: { lang: 'en' },
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#121110' },
+      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    },
+  },
+  nitro: {
+    devProxy: Object.fromEntries(['/api', '/stream', '/hls', '/subs', '/art'].map(p => [p, { target: `http://localhost:8420${p}`, changeOrigin: true }])),
+  },
+})

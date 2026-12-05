@@ -1,0 +1,9 @@
+bin
+data
+demo-data
+sample-library
+app
+dashboard/node_modules
+dashboard/.nuxt
+dashboard/.output
+.git
