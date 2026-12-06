@@ -1,4 +1,9 @@
-# Lantern
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo-light.svg" alt="Lantern" height="48">
+  </picture>
+</h1>
 
 A small, self-hosted media server for your own films and series. It plays the original file whenever the device can, converts only when it has to, and comes with a web app and a Flutter app for phones.
 

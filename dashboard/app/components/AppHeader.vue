@@ -17,7 +17,7 @@ function active(to: string) {
 <template>
   <header class="head" :class="{ overlay }">
     <div class="wrap topbar">
-      <NuxtLink to="/" class="brand">Lantern</NuxtLink>
+      <NuxtLink to="/" class="brand"><img src="/favicon.svg" alt="" width="28" height="28">Lantern</NuxtLink>
       <nav aria-label="Library">
         <NuxtLink v-for="l in links" :key="l.to" :to="l.to" :class="{ on: active(l.to) }" :aria-current="active(l.to) ? 'page' : undefined">{{ l.label }}</NuxtLink>
       </nav>
@@ -35,7 +35,7 @@ function active(to: string) {
 .head { position: relative; z-index: 10; }
 .head.overlay { position: absolute; left: 0; right: 0; top: 0; }
 .topbar { height: 72px; display: flex; align-items: center; gap: 30px; }
-.brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+.brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 10px; }
 nav { display: flex; gap: 24px; font-weight: 600; }
 nav a { color: #c9c3b8; }
 nav a:hover, nav a.on { color: var(--ink); }
