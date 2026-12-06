@@ -7,3 +7,5 @@
 *.db
 *.db-*
 .DS_Store
+
+/dashboard/dist
