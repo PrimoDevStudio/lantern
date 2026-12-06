@@ -12,3 +12,4 @@ First release.
 - Web app with a custom player, keyboard shortcuts and session recovery
 - Flutter app for Android and iOS with network discovery
 - Sample library generator for trying it out
+- Railway config and a public demo mode: generated sample library, open profiles, nightly reset
