@@ -106,7 +106,7 @@ Put Lantern behind a reverse proxy with HTTPS (Caddy, nginx, Traefik) or use Tai
 
 ## Deploying on Railway
 
-`railway.json` builds the Docker image and checks `/healthz`. Lantern is meant to sit next to your media, so a cloud deploy mostly makes sense as a demo:
+The service builds from the `Dockerfile`; set the health check path to `/healthz`. Lantern is meant to sit next to your media, so a cloud deploy mostly makes sense as a demo:
 
 1. New service from this repo, with a volume mounted at `/data` and `RAILWAY_RUN_UID=0` (Railway volumes are owned by root and the image runs as an unprivileged user).
 2. Set `LANTERN_DEMO=1`.
