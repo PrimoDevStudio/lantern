@@ -92,7 +92,7 @@ Everything is set through environment variables; see [.env.example](.env.example
 | Variable | Default | Purpose |
 |---|---|---|
 | `LANTERN_LIBRARY` | | Folders to scan, comma separated. Required. |
-| `LANTERN_ADDR` | `:8420` | Listen address |
+| `LANTERN_ADDR` | `:8420` | Listen address. When unset, `PORT` is used if set (as on Railway) |
 | `LANTERN_DATA` | `./data` | Database, artwork and conversion cache |
 | `LANTERN_NAME` | computer name | Shown in the apps |
 | `LANTERN_ENCODER` | `auto` | `auto`, `software`, or an encoder such as `h264_nvenc` |
@@ -103,6 +103,15 @@ Everything is set through environment variables; see [.env.example](.env.example
 ### Watching away from home
 
 Put Lantern behind a reverse proxy with HTTPS (Caddy, nginx, Traefik) or use Tailscale. Every request after picking a profile needs a session, and profiles can have PINs; for anything exposed to the internet, also add authentication at the proxy. Each profile can set a lower quality for slow connections.
+
+## Deploying on Railway
+
+`railway.json` builds the Docker image and checks `/healthz`. Lantern is meant to sit next to your media, so a cloud deploy mostly makes sense as a demo:
+
+1. New service from this repo, with a volume mounted at `/data` and `RAILWAY_RUN_UID=0` (Railway volumes are owned by root and the image runs as an unprivileged user).
+2. Set `LANTERN_DEMO=1`.
+
+In demo mode Lantern generates the sample library into the volume on first start (a few minutes, in the background; the server is up straight away), creates two profiles without PINs, and stops anyone adding PINs or removing profiles so the demo stays open for the next visitor. Watch history and profiles reset on every start and at 03:00 UTC, and only one video is converted at a time.
 
 ## Layout
 

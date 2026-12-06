@@ -39,7 +39,12 @@ type Server struct {
 	Web       fs.FS
 	Log       *slog.Logger
 	Started   time.Time
+	// Demo blocks changes that would lock other visitors out of a shared
+	// public demo: adding PINs and removing profiles.
+	Demo bool
 }
+
+const demoLocked = "That is turned off in the public demo."
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -117,7 +122,7 @@ func (s *Server) auth(next http.Handler) http.Handler {
 func (s *Server) serverInfo(w http.ResponseWriter, r *http.Request) {
 	profiles, _ := s.Store.Profiles(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
-		"name": s.Name, "version": s.Version, "needsSetup": len(profiles) == 0, "product": "lantern",
+		"name": s.Name, "version": s.Version, "needsSetup": len(profiles) == 0, "product": "lantern", "demo": s.Demo,
 	})
 }
 
@@ -272,6 +277,10 @@ func (s *Server) createProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
+	if s.Demo && (in.PIN != "" || in.Admin) {
+		writeError(w, http.StatusForbidden, demoLocked)
+		return
+	}
 	list, _ := s.Store.Profiles(r.Context())
 	p, err := s.Store.CreateProfile(r.Context(), in.Name, profileColors[len(list)%len(profileColors)], in.PIN, in.Admin)
 	if err != nil {
@@ -286,6 +295,10 @@ func (s *Server) deleteProfile(w http.ResponseWriter, r *http.Request) {
 	id, _ := pathID(r, "id")
 	if !me.Admin || id == me.ID {
 		writeError(w, http.StatusForbidden, "You cannot remove this profile.")
+		return
+	}
+	if s.Demo {
+		writeError(w, http.StatusForbidden, demoLocked)
 		return
 	}
 	if err := s.Store.DeleteProfile(r.Context(), id); err != nil {

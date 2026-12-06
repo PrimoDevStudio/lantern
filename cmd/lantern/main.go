@@ -45,6 +45,10 @@ Settings come from the environment:
   LANTERN_MAX_TRANSCODES   how many videos may be converted at once (default 2)
   LANTERN_SCAN_MINUTES     how often to look for new files (default 15)
   LANTERN_DISCOVERY        set to 0 to stop announcing the server on the local network
+  LANTERN_DEMO             set to 1 for a public demo: generates a sample library if
+                           LANTERN_LIBRARY is unset, resets profiles and watch history on
+                           start and at 03:00 UTC, and blocks PINs and profile removal
+  PORT                     used as the port when LANTERN_ADDR is not set
   FFMPEG_PATH, FFPROBE_PATH  use specific ffmpeg binaries
 `
 
@@ -62,7 +66,9 @@ func main() {
 		if len(os.Args) > 2 {
 			dir = os.Args[2]
 		}
-		err = demo(dir)
+		if err = demo(dir); err == nil {
+			fmt.Printf("\nSample library written to %s. Start Lantern with:\n  LANTERN_LIBRARY=%s lantern serve\n", dir, dir)
+		}
 	case "version", "--version", "-v":
 		fmt.Println("lantern", version)
 	case "help", "--help", "-h":
@@ -94,6 +100,16 @@ func tool(name string) string {
 
 func serve() error {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	demoMode := os.Getenv("LANTERN_DEMO") == "1" || os.Getenv("LANTERN_DEMO") == "true"
+	dataDir := env("LANTERN_DATA", "data")
+
+	var generateInto string
+	if demoMode {
+		var err error
+		if generateInto, err = prepareDemo(dataDir); err != nil {
+			return fmt.Errorf("demo: %w", err)
+		}
+	}
 
 	var roots []string
 	for _, r := range strings.Split(os.Getenv("LANTERN_LIBRARY"), ",") {
@@ -108,7 +124,6 @@ func serve() error {
 		return errors.New("set LANTERN_LIBRARY to one or more folders, e.g. LANTERN_LIBRARY=/media/films,/media/series")
 	}
 
-	dataDir := env("LANTERN_DATA", "data")
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return err
 	}
@@ -117,6 +132,11 @@ func serve() error {
 		return err
 	}
 	defer st.Close()
+	if demoMode {
+		if err := seedProfiles(st); err != nil {
+			return fmt.Errorf("demo profiles: %w", err)
+		}
+	}
 
 	ffmpeg, ffprobe := tool("ffmpeg"), tool("ffprobe")
 	if ffprobe == "" {
@@ -135,18 +155,23 @@ func serve() error {
 	sessions.CanToneMap = ffmpeg != "" && transcode.HasFilter(ffmpeg, "zscale")
 	if n, err := strconv.Atoi(os.Getenv("LANTERN_MAX_TRANSCODES")); err == nil && n > 0 {
 		sessions.MaxTranscodes = n
+	} else if demoMode {
+		sessions.MaxTranscodes = 1
 	}
 
 	sc := &scanner.Scanner{Store: st, Roots: roots, FFmpeg: ffmpeg, FFprobe: ffprobe, ArtDir: artDir, Log: log}
 
 	name := os.Getenv("LANTERN_NAME")
+	if name == "" && demoMode {
+		name = "Lantern demo"
+	}
 	if name == "" {
 		name, _ = os.Hostname()
 	}
 	srv := &server.Server{
 		Name: name, Version: version, Store: st, Scanner: sc, Sessions: sessions,
 		Subtitles: &subtitles.Converter{FFmpeg: ffmpeg, CacheDir: filepath.Join(cache, "subtitles")},
-		ArtDir:    artDir, Log: log, Started: time.Now(),
+		ArtDir:    artDir, Log: log, Started: time.Now(), Demo: demoMode,
 	}
 	if dist, err := fs.Sub(web.Dist, "dist"); err == nil {
 		srv.Web = dist
@@ -157,12 +182,33 @@ func serve() error {
 		minutes = 15
 	}
 	go sc.Watch(ctx, time.Duration(minutes)*time.Minute)
+	if generateInto != "" {
+		go func() {
+			log.Info("demo: generating the sample library in the background")
+			if err := generateSample(generateInto); err != nil {
+				log.Error("demo: could not generate the sample library", "err", err)
+				return
+			}
+			if err := sc.Scan(ctx); err != nil {
+				log.Error("demo: scan failed", "err", err)
+			}
+			log.Info("demo: sample library ready")
+		}()
+	}
 	go sessions.Reap(ctx, 2*time.Minute)
 
-	addr := env("LANTERN_ADDR", ":8420")
+	if demoMode {
+		// Exit at the nightly reset time; the host restarts the process,
+		// which resets profiles and watch history.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, nextReset(time.Now().UTC()))
+		defer cancel()
+	}
+
+	addr := env("LANTERN_ADDR", ":"+env("PORT", "8420"))
 	httpSrv := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 
-	if os.Getenv("LANTERN_DISCOVERY") != "0" {
+	if os.Getenv("LANTERN_DISCOVERY") != "0" && !demoMode {
 		if mdns, err := announce(name, addr); err != nil {
 			log.Warn("could not announce on the local network", "err", err)
 		} else {

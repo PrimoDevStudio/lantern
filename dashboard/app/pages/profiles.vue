@@ -5,6 +5,7 @@ useHead({ title: 'Who is watching?' })
 const api = useApi()
 const profiles = ref<Profile[]>([])
 const needsSetup = ref(false)
+const demo = ref(false)
 const picked = ref<Profile | null>(null)
 const pin = ref('')
 const error = ref('')
@@ -13,8 +14,9 @@ const newPin = ref('')
 const busy = ref(false)
 
 onMounted(async () => {
-  const info = await api.get<{ needsSetup: boolean }>('/api/server', { auth: false })
+  const info = await api.get<{ needsSetup: boolean, demo?: boolean }>('/api/server', { auth: false })
   needsSetup.value = info.needsSetup
+  demo.value = !!info.demo
   if (!info.needsSetup) profiles.value = await api.get<Profile[]>('/api/profiles', { auth: false })
 })
 
@@ -94,6 +96,7 @@ async function setup() {
         </button>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="demo" class="muted demo">A public demo with generated sample videos. Watch history resets at 03:00 UTC.</p>
     </template>
   </main>
 </template>
@@ -108,6 +111,7 @@ h1 { font-size: 34px; font-weight: 800; }
 .profile:hover .avatar, .profile:focus-visible .avatar { transform: scale(1.05); box-shadow: 0 0 0 3px var(--ink); }
 .name { font-weight: 700; font-size: 16px; }
 .lock { font-size: 12px; margin-top: -6px; }
+.demo { max-width: 360px; font-size: 14px; margin-top: 18px; }
 .big { width: 88px; height: 88px; font-size: 36px; }
 .pin { width: 180px; height: 56px; text-align: center; font-size: 28px; letter-spacing: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--raise); }
 .setup { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 340px; text-align: left; }

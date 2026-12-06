@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"github.com/primodevstudio/lantern/internal/store"
 )
 
 // The sample library is generated, not downloaded: abstract moving colour
@@ -98,7 +102,6 @@ func demo(dir string) error {
 			return err
 		}
 	}
-	fmt.Printf("\nSample library written to %s. Start Lantern with:\n  LANTERN_LIBRARY=%s lantern serve\n", dir, dir)
 	return nil
 }
 
@@ -192,4 +195,68 @@ func poster(ffmpeg, out, title, sub string, colors [2]string, text bool) error {
 		return fmt.Errorf("poster: %v %s", err, b)
 	}
 	return nil
+}
+
+// prepareDemo clears the database and caches, keeping generated sample
+// files between resets. When there is no library yet it returns the folder
+// the sample library should be generated into; serve does that in the
+// background so the server is reachable straight away.
+func prepareDemo(dataDir string) (generateInto string, err error) {
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		return "", err
+	}
+	if os.Getenv("LANTERN_LIBRARY") == "" {
+		lib := filepath.Join(dataDir, "sample-library")
+		entries, _ := os.ReadDir(lib)
+		if len(entries) == 0 {
+			if err := os.MkdirAll(lib, 0o755); err != nil {
+				return "", err
+			}
+			generateInto = lib
+		}
+		os.Setenv("LANTERN_LIBRARY", lib)
+	}
+	for _, name := range []string{"lantern.db", "lantern.db-wal", "lantern.db-shm", "cache", "sample-library.tmp"} {
+		if err := os.RemoveAll(filepath.Join(dataDir, name)); err != nil {
+			return "", err
+		}
+	}
+	return generateInto, nil
+}
+
+// generateSample writes the sample library next to lib and swaps it in,
+// so a half-written library is never scanned.
+func generateSample(lib string) error {
+	tmp := lib + ".tmp"
+	os.RemoveAll(tmp)
+	if err := demo(tmp); err != nil {
+		os.RemoveAll(tmp)
+		return err
+	}
+	if err := os.RemoveAll(lib); err != nil {
+		return err
+	}
+	return os.Rename(tmp, lib)
+}
+
+// seedProfiles creates the two profiles visitors pick from.
+func seedProfiles(st *store.Store) error {
+	ctx := context.Background()
+	if list, _ := st.Profiles(ctx); len(list) > 0 {
+		return nil
+	}
+	if _, err := st.CreateProfile(ctx, "Alex", "#c9533c", "", true); err != nil {
+		return err
+	}
+	_, err := st.CreateProfile(ctx, "Sam", "#3f7f74", "", false)
+	return err
+}
+
+// nextReset is the next 03:00 UTC after now.
+func nextReset(now time.Time) time.Time {
+	t := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, time.UTC)
+	if !t.After(now) {
+		t = t.AddDate(0, 0, 1)
+	}
+	return t
 }

@@ -20,7 +20,7 @@ RUN apk add --no-cache ffmpeg libva-intel-driver intel-media-driver mesa-va-gall
 	&& adduser -D -H lantern && mkdir /data && chown lantern /data
 COPY --from=build /lantern /usr/local/bin/lantern
 USER lantern
-ENV LANTERN_DATA=/data LANTERN_ADDR=:8420 LANTERN_LIBRARY=/media
+ENV LANTERN_DATA=/data
 VOLUME /data
 EXPOSE 8420
 ENTRYPOINT ["lantern"]

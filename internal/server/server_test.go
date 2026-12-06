@@ -245,3 +245,25 @@ func itoa(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+func TestDemoModeKeepsProfilesOpen(t *testing.T) {
+	e := setup(t)
+	e.srv.Demo = true
+	e.do("POST", "/api/setup", map[string]string{"name": "Alex"}, nil)
+
+	var info map[string]any
+	e.do("GET", "/api/server", nil, &info)
+	if info["demo"] != true {
+		t.Fatalf("server info = %v", info)
+	}
+	if code := e.do("POST", "/api/profiles", map[string]string{"name": "Locked", "pin": "1234"}, nil); code != 403 {
+		t.Fatalf("profile with PIN in demo = %d", code)
+	}
+	var sam store.Profile
+	if code := e.do("POST", "/api/profiles", map[string]string{"name": "Sam"}, &sam); code != 201 {
+		t.Fatalf("profile without PIN in demo = %d", code)
+	}
+	if code := e.do("DELETE", "/api/profiles/"+itoa(sam.ID), nil, nil); code != 403 {
+		t.Fatalf("delete profile in demo = %d", code)
+	}
+}
