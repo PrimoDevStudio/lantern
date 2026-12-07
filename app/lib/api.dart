@@ -177,13 +177,29 @@ class Api extends ChangeNotifier {
   }
 
   Future<void> useServer(String url) async {
-    var u = url.trim();
-    if (!u.startsWith('http')) u = 'http://$u';
-    u = u.replaceAll(RegExp(r'/+$'), '');
-    final res = await http.get(Uri.parse('$u/api/server')).timeout(const Duration(seconds: 6));
-    final info = jsonDecode(res.body);
-    if (res.statusCode != 200 || info['product'] != 'lantern') {
-      throw ApiException(res.statusCode, 'That address is not a Lantern server.');
+    final typed = url.trim().replaceAll(RegExp(r'/+$'), '');
+    // A bare host gets https first. Plain http stays as the fallback for
+    // servers on the home network, and a proxy that redirects http to https
+    // only does that for GETs, so logins would fail on the http address.
+    final candidates = typed.startsWith('http') ? [typed] : ['https://$typed', 'http://$typed'];
+    String? u;
+    Object? failure;
+    for (final c in candidates) {
+      try {
+        final res = await http.get(Uri.parse('$c/api/server')).timeout(const Duration(seconds: 6));
+        final info = res.statusCode == 200 ? jsonDecode(res.body) : null;
+        if (info is Map && info['product'] == 'lantern') {
+          u = c;
+          break;
+        }
+        failure = ApiException(res.statusCode, 'That address is not a Lantern server.');
+      } catch (e) {
+        failure = e;
+      }
+    }
+    if (u == null) {
+      if (failure is ApiException) throw failure;
+      throw ApiException(0, 'Could not reach a Lantern server at that address.');
     }
     base = u;
     token = null;
