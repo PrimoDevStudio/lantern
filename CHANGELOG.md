@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-07
+
+- Mobile app: a server address typed without `http://` or `https://` tries https first. Behind a proxy that redirects plain http, the profile list loaded but signing in failed
+- Mobile app: the series title lines up with the rest of the page, and episodes no longer carry an empty circle each. Watched episodes get a tick; long-press an episode to mark it watched or not
+- Mobile app builds with Dart 3.13 and on Windows
+
 ## 1.1.0 - 2026-12-07
 
 - New web app layout: a side rail on desktop and a bottom bar on phones, a resume card, a Keep watching row, and each series as one swipeable row of episodes with a season menu
