@@ -121,10 +121,8 @@ func render(ffmpeg, out string, s sample, text bool) error {
 	}
 	// Gradients are smooth, so render them small and scale up: far quicker.
 	vf := fmt.Sprintf("gradients=s=320x180:c0=%s:c1=%s:x0=0:y0=0:x1=320:y1=180:speed=0.012:d=%d:r=24,scale=1280:720", s.colors[0], s.colors[1], s.seconds)
-	if text {
-		vf += fmt.Sprintf(",drawtext=text='%s':fontsize=64:fontcolor=white@0.92:x=80:y=h-210,drawtext=text='%s':fontsize=30:fontcolor=white@0.75:x=82:y=h-125",
-			escape(s.title), escape(s.sub))
-	}
+	// No titles drawn on the picture: the cards already name each video, and
+	// stills are cropped to fit, which pushed burned-in text against the edge.
 	args := []string{"-hide_banner", "-loglevel", "error", "-y",
 		"-f", "lavfi", "-i", vf,
 		"-f", "lavfi", "-i", fmt.Sprintf("anoisesrc=color=brown:amplitude=0.03:d=%d", s.seconds)}

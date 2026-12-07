@@ -6,7 +6,8 @@
 - New pages for Continue watching, and every list (films, series, search) uses the same wide cards with quality, progress and play on hover
 - Optional posters, backdrops, descriptions and episode names from TMDB. Set `LANTERN_TMDB_TOKEN`; a match needs the same title and a year within one, and a `poster.jpg` or `fanart.jpg` next to your files always wins. "Fetch artwork again" in Settings redoes the lookups
 - Films show a direct link to the original file, for VLC, mpv or anything that takes a link
-- New colours and type across the web app, the logo and the mobile app's theme
+- New colours and type across the web app and the mobile app's theme, and a new logo
+- The sample library no longer draws titles on the video itself
 
 ## 1.0.1 - 2026-12-07
 

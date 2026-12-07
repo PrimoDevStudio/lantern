@@ -58,8 +58,8 @@ async function rescan() {
   <div class="shell">
     <aside class="side">
       <NuxtLink to="/" class="brand">
-        <img src="/favicon.svg" alt="" width="34" height="34">
-        <span>Lantern<small>Your films and series</small></span>
+        <img src="/favicon.svg" alt="" width="32" height="32">
+        <span>Lantern</span>
       </NuxtLink>
       <nav class="nav" aria-label="Library">
         <NuxtLink v-for="l in links" :key="l.to" :to="l.to" class="nav-item" :class="{ on: active(l.to) }" :aria-current="active(l.to) ? 'page' : undefined">
@@ -74,13 +74,6 @@ async function rescan() {
         </NuxtLink>
       </nav>
       <div class="side-foot">
-        <div class="server">
-          <span class="live" :class="{ off: !status }" />
-          <div>
-            <strong>{{ status ? status.name : 'Connecting' }}</strong>
-            <span v-if="status">{{ status.counts.series }} series, {{ status.counts.films }} films</span>
-          </div>
-        </div>
         <NuxtLink v-if="me" to="/settings" class="who">
           <span class="avatar" :style="{ background: me.color }">{{ me.name[0] }}</span>
           <span><strong>{{ me.name }}</strong><small>Settings and profiles</small></span>
@@ -116,19 +109,13 @@ async function rescan() {
 .shell { display: flex; min-height: 100vh; background: linear-gradient(90deg, var(--side) 250px, var(--bg) 250px); }
 .side { width: 250px; flex: 0 0 250px; position: sticky; top: 0; height: 100vh; padding: 28px 18px 20px; background: var(--side); border-right: 1px solid #29312b; display: flex; flex-direction: column; gap: 40px; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; font: 700 21px/1 var(--display); letter-spacing: -0.03em; }
-.brand img { border-radius: 10px; }
-.brand small { display: block; font: 500 11.5px/1.5 var(--sans); letter-spacing: 0; color: var(--faint); margin-top: 3px; }
+.brand img { border-radius: 8px; }
 .nav { display: grid; gap: 4px; }
 .nav-item { display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 13px; border-radius: 10px; color: #aeb9ad; font-weight: 600; transition: background 0.15s, color 0.15s; }
 .nav-item:hover { color: var(--ink); background: #232b25; }
 .nav-item.on { color: var(--accent); background: #273226; }
 .nav-item em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--faint); }
 .side-foot { margin-top: auto; display: grid; gap: 10px; }
-.server { display: flex; gap: 11px; align-items: center; padding: 14px; border-radius: 12px; background: #1d241e; border: 1px solid #323d33; }
-.server strong { display: block; font-size: 13.5px; }
-.server span:not(.live) { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.live { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px #d7f17622; }
-.live.off { background: var(--faint); box-shadow: none; }
 .who { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 12px; }
 .who:hover { background: #232b25; }
 .who strong { display: block; font-size: 13.5px; }
