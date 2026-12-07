@@ -51,8 +51,10 @@ func TestDecide(t *testing.T) {
 			Transcode, true, 480, "lower bitrate"},
 		{"vp9 webm plays directly in chrome", Media{Container: "webm", VideoCodec: "vp9", Height: 1080, AudioCodec: "opus"}, chrome,
 			Direct, true, 1080, "original"},
-		{"avi mpeg4 is converted", Media{Container: "avi", VideoCodec: "mpeg4", Height: 480, AudioCodec: "mp3"}, chrome,
-			Transcode, true, 480, "MPEG4"},
+		{"avi mpeg4 is converted, mp3 becomes aac for hls", Media{Container: "avi", VideoCodec: "mpeg4", Height: 480, AudioCodec: "mp3"}, chrome,
+			Transcode, false, 480, "MPEG4"},
+		{"h264 with flac in mkv keeps the picture, converts the sound", Media{Container: "mkv", VideoCodec: "h264", Height: 1080, AudioCodec: "flac"}, chrome,
+			Remux, false, 1080, "FLAC audio converted"},
 		{"vp9 in mkv cannot go into hls, converted", Media{Container: "mkv", VideoCodec: "vp9", Height: 1080, AudioCodec: "opus"}, chrome,
 			Transcode, false, 1080, "Converting for this device"},
 	}

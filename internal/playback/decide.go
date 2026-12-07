@@ -70,10 +70,17 @@ func Decide(m Media, c Caps) Decision {
 		return Decision{Mode: Direct, CopyVideo: true, CopyAudio: true, Height: m.Height, Reason: "Playing the original file"}
 	}
 
+	// Inside HLS only AAC, plus Dolby audio on devices that say they take it
+	// (Apple's native player), is copied. MP3, Opus and FLAC play fine as plain
+	// files but are not reliably accepted inside fragmented MP4 by browser
+	// media sources, so they are converted, which is cheap.
+	hlsAudio := m.AudioCodec == "" || m.AudioCodec == "aac" ||
+		(audio && (m.AudioCodec == "ac3" || m.AudioCodec == "eac3"))
+
 	if video && hlsVideo[m.VideoCodec] && fitsHeight && fitsBitrate && hdrOK {
-		d := Decision{Mode: Remux, CopyVideo: true, CopyAudio: audio, Height: m.Height}
+		d := Decision{Mode: Remux, CopyVideo: true, CopyAudio: hlsAudio, Height: m.Height}
 		switch {
-		case !audio:
+		case !hlsAudio:
 			d.AudioCodec = "aac"
 			d.Reason = fmt.Sprintf("Original picture, %s audio converted on the fly", label(m.AudioCodec))
 		default:
@@ -82,7 +89,7 @@ func Decide(m Media, c Caps) Decision {
 		return d
 	}
 
-	d := Decision{Mode: Transcode, CopyAudio: audio && has([]string{"aac", "mp3"}, m.AudioCodec), Height: m.Height}
+	d := Decision{Mode: Transcode, CopyAudio: hlsAudio && audio, Height: m.Height}
 	if !d.CopyAudio {
 		d.AudioCodec = "aac"
 	}

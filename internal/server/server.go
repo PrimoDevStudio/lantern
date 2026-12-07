@@ -407,12 +407,16 @@ func decorate(it *store.Item) {
 
 func decorateSeries(sr *store.Series) {
 	sr.Art = map[string]string{}
+	hasCover := sr.CoverThumb != "" && sr.CoverThumb != "-"
 	if sr.Poster != "" {
 		sr.Art["poster"] = artURL("series", sr.ID, "poster")
+	} else if hasCover {
+		// No poster.jpg in the folder: use a still from the first episode, as films do.
+		sr.Art["poster"] = artURL("item", sr.CoverItemID, "thumb")
 	}
 	if sr.Backdrop != "" {
 		sr.Art["backdrop"] = artURL("series", sr.ID, "backdrop")
-	} else if sr.CoverThumb != "" && sr.CoverThumb != "-" {
+	} else if hasCover {
 		sr.Art["backdrop"] = artURL("item", sr.CoverItemID, "thumb")
 	}
 }

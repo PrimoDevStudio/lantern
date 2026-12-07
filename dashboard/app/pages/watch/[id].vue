@@ -101,12 +101,15 @@ async function attach(p: Play) {
   const el = video.value!
   hls?.destroy()
   hls = null
-  const native = el.canPlayType('application/vnd.apple.mpegurl')
+  // hls.js wherever Media Source works, which is every desktop browser and
+  // Android. Native HLS is the fallback for iPhone Safari. Chrome's own HLS
+  // support is newer and rejects some converted streams that hls.js plays.
+  const { default: Hls } = p.mode === 'direct' ? { default: null } : await import('hls.js')
+  const native = p.mode !== 'direct' && !Hls?.isSupported() && el.canPlayType('application/vnd.apple.mpegurl') !== ''
   if (p.mode === 'direct' || native) {
     el.src = p.url
   } else {
-    const { default: Hls } = await import('hls.js')
-    if (!Hls.isSupported()) {
+    if (!Hls?.isSupported()) {
       error.value = 'This browser cannot play converted video.'
       return
     }
