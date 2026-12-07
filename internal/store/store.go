@@ -80,6 +80,21 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE INDEX IF NOT EXISTS items_series ON items(series_id, season, episode);
 CREATE INDEX IF NOT EXISTS items_added ON items(added_at);
 
+-- Optional details from TMDB. Kept apart from items and series so a rescan
+-- never wipes them and local poster.jpg files always win.
+CREATE TABLE IF NOT EXISTS metadata (
+	kind TEXT NOT NULL,
+	ref INTEGER NOT NULL,
+	tmdb_id INTEGER NOT NULL DEFAULT 0,
+	title TEXT NOT NULL DEFAULT '',
+	overview TEXT NOT NULL DEFAULT '',
+	poster TEXT NOT NULL DEFAULT '',
+	backdrop TEXT NOT NULL DEFAULT '',
+	thumb TEXT NOT NULL DEFAULT '',
+	checked_at INTEGER NOT NULL,
+	PRIMARY KEY (kind, ref)
+);
+
 CREATE TABLE IF NOT EXISTS profiles (
 	id INTEGER PRIMARY KEY,
 	name TEXT NOT NULL,

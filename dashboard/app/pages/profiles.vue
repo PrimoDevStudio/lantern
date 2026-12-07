@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Profile } from '~/composables/useApi'
 
+definePageMeta({ layout: false })
+
 useHead({ title: 'Who is watching?' })
 const api = useApi()
 const profiles = ref<Profile[]>([])

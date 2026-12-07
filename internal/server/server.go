@@ -42,6 +42,8 @@ type Server struct {
 	// Demo blocks changes that would lock other visitors out of a shared
 	// public demo: adding PINs and removing profiles.
 	Demo bool
+	// TMDB is on when the server fetches artwork and descriptions online.
+	TMDB bool
 }
 
 const demoLocked = "That is turned off in the public demo."
@@ -72,6 +74,7 @@ func (s *Server) Handler() http.Handler {
 	auth.HandleFunc("DELETE /api/sessions/{id}", s.stopSession)
 	auth.HandleFunc("GET /api/status", s.status)
 	auth.HandleFunc("POST /api/scan", s.scan)
+	auth.HandleFunc("POST /api/metadata/refresh", s.refreshMetadata)
 	auth.HandleFunc("GET /stream/{id}", s.stream)
 	auth.HandleFunc("GET /hls/{session}/{file}", s.hls)
 	auth.HandleFunc("GET /subs/{id}/{track}", s.subtitle)
@@ -321,12 +324,32 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"sessions": s.Sessions.List(),
 		"memoryMb": mem.Sys / (1 << 20),
 		"uptime":   time.Since(s.Started).Round(time.Second).String(),
+		"tmdb":     s.TMDB,
 	})
 }
 
 func (s *Server) scan(w http.ResponseWriter, r *http.Request) {
 	if !profile(r).Admin {
 		writeError(w, http.StatusForbidden, "Only the main profile can start a scan.")
+		return
+	}
+	go s.Scanner.Scan(context.Background())
+	writeJSON(w, http.StatusAccepted, map[string]bool{"started": true})
+}
+
+// refreshMetadata forgets every online lookup and runs them again, for when
+// a title was matched to the wrong film or new artwork is wanted.
+func (s *Server) refreshMetadata(w http.ResponseWriter, r *http.Request) {
+	if !profile(r).Admin {
+		writeError(w, http.StatusForbidden, "Only the main profile can do that.")
+		return
+	}
+	if !s.TMDB {
+		writeError(w, http.StatusConflict, "Online artwork is not turned on. Set LANTERN_TMDB_TOKEN.")
+		return
+	}
+	if err := s.Store.ClearMetadata(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not reset the artwork.")
 		return
 	}
 	go s.Scanner.Scan(context.Background())

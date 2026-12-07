@@ -19,6 +19,7 @@ import (
 
 	"github.com/grandcat/zeroconf"
 
+	"github.com/primodevstudio/lantern/internal/metadata"
 	"github.com/primodevstudio/lantern/internal/scanner"
 	"github.com/primodevstudio/lantern/internal/server"
 	"github.com/primodevstudio/lantern/internal/store"
@@ -45,6 +46,9 @@ Settings come from the environment:
   LANTERN_MAX_TRANSCODES   how many videos may be converted at once (default 2)
   LANTERN_SCAN_MINUTES     how often to look for new files (default 15)
   LANTERN_DISCOVERY        set to 0 to stop announcing the server on the local network
+  LANTERN_TMDB_TOKEN       TMDB API read access token, for posters, descriptions and
+                           episode names (optional; your own poster.jpg files always win)
+  LANTERN_LANGUAGE         language for those descriptions (default en-US)
   LANTERN_DEMO             set to 1 for a public demo: generates a sample library if
                            LANTERN_LIBRARY is unset, resets profiles and watch history on
                            start and at 03:00 UTC, and blocks PINs and profile removal
@@ -160,6 +164,16 @@ func serve() error {
 	}
 
 	sc := &scanner.Scanner{Store: st, Roots: roots, FFmpeg: ffmpeg, FFprobe: ffprobe, ArtDir: artDir, Log: log}
+	if token := env("LANTERN_TMDB_TOKEN", os.Getenv("TMDB_READ_ACCESS_TOKEN")); token != "" && !demoMode {
+		absArt, _ := filepath.Abs(artDir)
+		meta := &metadata.Enricher{Store: st, Token: token, ArtDir: absArt, Language: env("LANTERN_LANGUAGE", "en-US"), Log: log}
+		sc.AfterScan = func(ctx context.Context) {
+			if err := meta.Run(ctx); err != nil && ctx.Err() == nil {
+				log.Error("artwork and descriptions from TMDB", "err", err)
+			}
+		}
+		log.Info("TMDB lookups on", "language", meta.Language)
+	}
 
 	name := os.Getenv("LANTERN_NAME")
 	if name == "" && demoMode {
@@ -171,7 +185,7 @@ func serve() error {
 	srv := &server.Server{
 		Name: name, Version: version, Store: st, Scanner: sc, Sessions: sessions,
 		Subtitles: &subtitles.Converter{FFmpeg: ffmpeg, CacheDir: filepath.Join(cache, "subtitles")},
-		ArtDir:    artDir, Log: log, Started: time.Now(), Demo: demoMode,
+		ArtDir:    artDir, Log: log, Started: time.Now(), Demo: demoMode, TMDB: sc.AfterScan != nil,
 	}
 	if dist, err := fs.Sub(web.Dist, "dist"); err == nil {
 		srv.Web = dist

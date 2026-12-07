@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 class Palette {
-  static const bg = Color(0xFF141312);
-  static const raise = Color(0xFF1C1B19);
-  static const line = Color(0xFF2E2C29);
-  static const ink = Color(0xFFECE8E1);
-  static const soft = Color(0xFFD6D1C8);
-  static const muted = Color(0xFFA9A49B);
-  static const accent = Color(0xFFE46B4F);
-  static const warm = Color(0xFFE8C9A8);
+  static const bg = Color(0xFF101412);
+  static const raise = Color(0xFF1C221E);
+  static const line = Color(0xFF2F3831);
+  static const ink = Color(0xFFEFF1E9);
+  static const soft = Color(0xFFD2D9CD);
+  static const muted = Color(0xFFA1AB9F);
+  static const accent = Color(0xFFD7F176);
+  static const warm = Color(0xFFD7F176);
 }
 
 ThemeData lanternTheme() {

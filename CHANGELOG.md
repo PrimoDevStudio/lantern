@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-07
+
+- New web app layout: a side rail on desktop and a bottom bar on phones, a resume card, a Keep watching row, and each series as one swipeable row of episodes with a season menu
+- New pages for Continue watching, and every list (films, series, search) uses the same wide cards with quality, progress and play on hover
+- Optional posters, backdrops, descriptions and episode names from TMDB. Set `LANTERN_TMDB_TOKEN`; a match needs the same title and a year within one, and a `poster.jpg` or `fanart.jpg` next to your files always wins. "Fetch artwork again" in Settings redoes the lookups
+- Films show a direct link to the original file, for VLC, mpv or anything that takes a link
+- New colours and type across the web app, the logo and the mobile app's theme
+
 ## 1.0.1 - 2026-12-07
 
 - Converted and repackaged streams now always carry AAC sound. MP3, Opus and FLAC were copied into the stream before, and some browsers refused to play it; files like old AVIs with MP3 audio now play.

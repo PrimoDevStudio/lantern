@@ -120,14 +120,22 @@ func (s *Store) MarkMissing(ctx context.Context, seen map[string]bool) (int, err
 	return n, nil
 }
 
-const itemCols = `i.id, i.path, i.kind, i.series_id, COALESCE(sr.title, ''), i.title, i.year, i.season, i.episode,
-	i.episode_end, i.episode_title, i.overview, i.size, i.mtime, i.probe, i.external_subs, i.poster, i.backdrop,
-	i.thumb, i.added_at, p.position, p.duration, p.completed, p.plays, p.updated_at`
+// Details from the file always come first; TMDB only fills what is missing.
+const itemCols = `i.id, i.path, i.kind, i.series_id, COALESCE(sr.title, ''),
+	CASE WHEN i.kind = 'episode' AND i.episode_title = '' AND COALESCE(m.title, '') != '' THEN m.title ELSE i.title END,
+	i.year, i.season, i.episode, i.episode_end, i.episode_title,
+	CASE WHEN i.overview != '' THEN i.overview ELSE COALESCE(m.overview, '') END,
+	i.size, i.mtime, i.probe, i.external_subs,
+	CASE WHEN i.poster != '' THEN i.poster ELSE COALESCE(m.poster, '') END,
+	CASE WHEN i.backdrop != '' THEN i.backdrop ELSE COALESCE(m.backdrop, '') END,
+	CASE WHEN COALESCE(m.thumb, '') != '' THEN m.thumb ELSE i.thumb END,
+	i.added_at, p.position, p.duration, p.completed, p.plays, p.updated_at`
 
 // itemFrom joins progress for one profile. The profile id is the first
 // query argument.
 const itemFrom = ` FROM items i
 	LEFT JOIN series sr ON sr.id = i.series_id
+	LEFT JOIN metadata m ON m.kind = i.kind AND m.ref = i.id
 	LEFT JOIN progress p ON p.item_id = i.id AND p.profile_id = ? `
 
 func scanItem(row interface{ Scan(...any) error }) (Item, error) {
@@ -204,11 +212,15 @@ type Series struct {
 	Art         map[string]string `json:"art,omitempty"`
 }
 
-const seriesSelect = `SELECT sr.id, sr.title, sr.year, sr.overview, sr.poster, sr.backdrop,
+const seriesSelect = `SELECT sr.id, sr.title, sr.year,
+	CASE WHEN sr.overview != '' THEN sr.overview ELSE COALESCE(sm.overview, '') END,
+	CASE WHEN sr.poster != '' THEN sr.poster ELSE COALESCE(sm.poster, '') END,
+	CASE WHEN sr.backdrop != '' THEN sr.backdrop ELSE COALESCE(sm.backdrop, '') END,
 	COUNT(DISTINCT i.season), COUNT(i.id), COALESCE(SUM(p.completed), 0),
 	COALESCE(SUM(CASE WHEN i.added_at > ? AND COALESCE(p.completed, 0) = 0 THEN 1 ELSE 0 END), 0),
 	MAX(i.added_at), MIN(i.id), COALESCE(MIN(NULLIF(i.thumb, '')), '')
 	FROM series sr JOIN items i ON i.series_id = sr.id AND i.missing = 0
+	LEFT JOIN metadata sm ON sm.kind = 'series' AND sm.ref = sr.id
 	LEFT JOIN progress p ON p.item_id = i.id AND p.profile_id = ? `
 
 func scanSeries(row interface{ Scan(...any) error }) (Series, error) {

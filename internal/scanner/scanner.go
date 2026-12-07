@@ -26,6 +26,9 @@ type Scanner struct {
 	FFprobe string
 	ArtDir  string
 	Log     *slog.Logger
+	// AfterScan runs once a scan has finished, for work such as fetching
+	// artwork that should not hold up indexing.
+	AfterScan func(context.Context)
 
 	mu       sync.Mutex
 	running  bool
@@ -73,6 +76,9 @@ func (s *Scanner) Scan(ctx context.Context) error {
 		s.lastErr = err.Error()
 	}
 	s.mu.Unlock()
+	if err == nil && s.AfterScan != nil {
+		s.AfterScan(ctx)
+	}
 	return err
 }
 

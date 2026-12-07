@@ -7,31 +7,32 @@ const list = ref<Series[] | null>(null)
 async function load() { list.value = await useApi().get<Series[]>(`/api/series?sort=${sort.value}`) }
 onMounted(load)
 watch(sort, load)
+
+function sub(s: Series) {
+  const seasons = `${s.seasons} ${s.seasons === 1 ? 'season' : 'seasons'}`
+  if (s.watched === s.episodes) return `${seasons}, watched`
+  if (s.watched) return `${seasons}, ${s.episodes - s.watched} to watch`
+  return `${seasons}, ${s.episodes} episodes`
+}
 </script>
 
 <template>
-  <div>
-    <AppHeader />
-    <main class="wrap page">
-      <div class="row-head">
+  <div class="page">
+    <div class="page-head">
+      <div>
         <h1>Series</h1>
-        <select v-model="sort" class="select" aria-label="Sort">
-          <option value="title">A to Z</option>
-          <option value="added">Recently added</option>
-          <option value="year">Year</option>
-        </select>
+        <p v-if="list">{{ list.length }} {{ list.length === 1 ? 'series' : 'series' }} in your library</p>
       </div>
-      <div v-if="list" class="grid-poster">
-        <PosterCard v-for="s in list" :key="s.id" :to="`/series/${s.id}`" :title="s.title" :poster="s.art?.poster"
-          :badge="s.newEpisodes ? `${s.newEpisodes} new` : undefined"
-          :sub="s.watched === s.episodes ? 'Watched' : `${s.seasons} ${s.seasons === 1 ? 'season' : 'seasons'}`" />
-      </div>
-      <p v-if="list && !list.length" class="empty">No series yet.</p>
-    </main>
+      <select v-model="sort" class="select" aria-label="Sort">
+        <option value="title">A to Z</option>
+        <option value="added">Recently added</option>
+        <option value="year">Year</option>
+      </select>
+    </div>
+    <div v-if="list && list.length" class="grid-wide">
+      <MediaCard v-for="s in list" :key="s.id" :to="`/series/${s.id}`" :img="s.art?.backdrop || s.art?.poster" :title="s.title" :sub="sub(s)"
+        :badge="s.newEpisodes ? `${s.newEpisodes} new` : undefined" :done="s.watched === s.episodes" />
+    </div>
+    <div v-else-if="list" class="empty"><h3>No series yet</h3><p>Folders with episodes named like S01E02 show up here after the next scan.</p></div>
   </div>
 </template>
-
-<style scoped>
-.page { padding-top: 12px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 22px; }
-h1 { font-size: 30px; font-weight: 800; }
-</style>

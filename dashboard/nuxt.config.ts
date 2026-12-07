@@ -3,11 +3,13 @@ export default defineNuxtConfig({
   ssr: false,
   devtools: { enabled: false },
   css: [
-    '@fontsource/manrope/400.css',
-    '@fontsource/manrope/500.css',
-    '@fontsource/manrope/600.css',
-    '@fontsource/manrope/700.css',
-    '@fontsource/manrope/800.css',
+    '@fontsource/dm-sans/400.css',
+    '@fontsource/dm-sans/500.css',
+    '@fontsource/dm-sans/600.css',
+    '@fontsource/dm-sans/700.css',
+    '@fontsource/space-grotesk/500.css',
+    '@fontsource/space-grotesk/600.css',
+    '@fontsource/space-grotesk/700.css',
     '~/assets/main.css',
   ],
   app: {
@@ -16,7 +18,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#121110' },
+        { name: 'theme-color', content: '#101412' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

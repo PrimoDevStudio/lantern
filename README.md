@@ -50,6 +50,9 @@ Seeking in a converted stream works like this: each session starts at an offset.
 
 - Scans folders for films and series. It understands `S01E02`, `1x02`, `Season 1/03 Title`, years in names and folders, release-name noise, and double episodes
 - Picks up `poster.jpg` and `fanart.jpg` next to your files, and takes a still from every file for episode thumbnails
+- Optional posters, backdrops, descriptions and episode names from TMDB with your own free API token. A title is only used when the name and year match, and your own artwork always wins
+- Each series is one swipeable row with a season menu; films, series and anything in progress each have their own page
+- Every film has a direct link to the original file, for VLC, mpv or any player that takes a link
 - Embedded text subtitles and `.srt`/`.vtt` files next to the video, converted to WebVTT
 - Multiple audio tracks, chosen per profile language
 - Profiles with optional PINs; progress per profile
@@ -99,6 +102,8 @@ Everything is set through environment variables; see [.env.example](.env.example
 | `LANTERN_MAX_TRANSCODES` | `2` | Conversions allowed at once |
 | `LANTERN_SCAN_MINUTES` | `15` | How often to look for new files |
 | `LANTERN_DISCOVERY` | `1` | Announce on the local network for the app |
+| `LANTERN_TMDB_TOKEN` | | TMDB API read access token. Turns on posters, backdrops, descriptions and episode names from TMDB |
+| `LANTERN_LANGUAGE` | `en-US` | Language for those descriptions |
 
 ### Watching away from home
 
@@ -140,9 +145,12 @@ cd app && flutter run           # mobile app
 
 - TV layout for the Flutter app (Android TV, Apple TV)
 - Picture in picture and lock-screen controls in the mobile app
-- Optional metadata (posters, descriptions) from TMDB with your own API key
 - Burning in image-based subtitles (PGS, VobSub)
 - Offline downloads in the app
+
+## Credits
+
+With `LANTERN_TMDB_TOKEN` set, artwork and descriptions come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Licence
 

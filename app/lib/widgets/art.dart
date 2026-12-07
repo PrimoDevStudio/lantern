@@ -80,7 +80,7 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: dark ? const Color(0xB8121110) : Palette.ink, borderRadius: BorderRadius.circular(5)),
+      decoration: BoxDecoration(color: dark ? const Color(0xB8101412) : Palette.ink, borderRadius: BorderRadius.circular(5)),
       child: Text(
         text,
         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: dark ? Palette.ink : Palette.bg),

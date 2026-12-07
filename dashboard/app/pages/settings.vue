@@ -53,6 +53,13 @@ async function scan() {
   setTimeout(refresh, 1500)
 }
 
+const refetching = ref(false)
+async function refetchArtwork() {
+  refetching.value = true
+  await api.post('/api/metadata/refresh')
+  setTimeout(() => { refetching.value = false; refresh() }, 3000)
+}
+
 async function switchProfile() {
   await api.post('/api/logout', {}, { auth: false })
   me.value = null
@@ -61,14 +68,13 @@ async function switchProfile() {
 </script>
 
 <template>
-  <div>
-    <AppHeader />
-    <main v-if="me" class="wrap page">
-      <div class="head">
-        <h1>Settings</h1>
+  <div v-if="me" class="page">
+      <div class="page-head">
+        <div><h1>Settings</h1><p>Playback for {{ me.name }}, the household's profiles and the server.</p></div>
         <button class="btn small quiet" type="button" @click="switchProfile">Switch profile</button>
       </div>
 
+      <div class="cols">
       <section class="card">
         <h2>Playback for {{ me.name }}</h2>
         <div class="grid">
@@ -103,6 +109,7 @@ async function switchProfile() {
         </form>
         <p v-if="error" class="error">{{ error }}</p>
       </section>
+      </div>
 
       <section v-if="status" class="card">
         <h2>Server</h2>
@@ -113,20 +120,25 @@ async function switchProfile() {
           <div><dt>Video conversion</dt><dd>{{ status.encoder.label }}</dd></div>
           <div><dt>Memory in use</dt><dd>{{ status.memoryMb }} MB</dd></div>
           <div><dt>Last scan</dt><dd>{{ status.scan.running ? 'Scanning now' : status.scan.lastScan.startsWith('0001') ? 'Not yet' : ago(status.scan.lastScan) }}</dd></div>
+          <div><dt>Artwork and descriptions</dt><dd>{{ status.tmdb ? 'From TMDB, plus your own poster files' : 'From your files only' }}</dd></div>
           <div><dt>Playing now</dt><dd>{{ status.sessions.length ? status.sessions.map((s: any) => s.mode).join(', ') : 'Nothing is being converted' }}</dd></div>
         </dl>
-        <div v-if="me.admin"><button class="btn small quiet" type="button" @click="scan">Scan for new files</button></div>
+        <div v-if="me.admin" class="buttons">
+          <button class="btn small quiet" type="button" @click="scan">Scan for new files</button>
+          <button v-if="status.tmdb" class="btn small quiet" type="button" :disabled="refetching" @click="refetchArtwork">{{ refetching ? 'Fetching artwork' : 'Fetch artwork again' }}</button>
+        </div>
+        <p v-if="!status.tmdb" class="faint small">For posters, descriptions and episode names from TMDB, start the server with LANTERN_TMDB_TOKEN set to your TMDB API read access token.</p>
+        <p v-else class="credit faint small"><img src="/tmdb.svg" alt="TMDB" width="90" height="12">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </section>
-    </main>
   </div>
 </template>
 
 <style scoped>
-.page { padding-top: 12px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 22px; max-width: 900px; }
-.head { display: flex; justify-content: space-between; align-items: center; }
-h1 { font-size: 30px; font-weight: 800; }
-h2 { font-size: 18px; }
-.card { background: var(--raise); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.page { gap: 22px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 22px; align-items: start; }
+h2 { font-size: 19px; font-weight: 600; }
+.card { background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .full { width: 100%; background: var(--bg); }
@@ -138,6 +150,8 @@ h2 { font-size: 18px; }
 .avatar { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
 .pname { flex: 1; font-weight: 600; }
 .add { display: flex; gap: 8px; flex-wrap: wrap; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.credit { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .add .input { flex: 1 1 180px; background: var(--bg); }
 .add .pin { flex: 0 1 160px; }
 .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }

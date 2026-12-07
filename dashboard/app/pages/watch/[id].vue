@@ -2,6 +2,8 @@
 import type Hls from 'hls.js'
 import type { Item } from '~/composables/useApi'
 
+definePageMeta({ layout: false })
+
 interface Track { id: string; label: string; language: string; forced?: boolean; default?: boolean; url: string }
 interface Audio { index: number; label: string; language: string; codec: string; channels: number }
 interface Play {
