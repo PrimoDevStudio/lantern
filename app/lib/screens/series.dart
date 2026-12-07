@@ -58,20 +58,29 @@ class _SeriesScreenState extends State<SeriesScreen> {
           SliverAppBar(
             expandedHeight: 280,
             pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsets.fromLTRB(56, 0, 20, 14),
-              title: Text(s.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Art(path: s.art['backdrop'], title: s.title, radius: 0, label: ''),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55141312), Palette.bg]),
-                    ),
+            flexibleSpace: LayoutBuilder(
+              builder: (context, box) {
+                // Slide the title from the left margin to beside the back button as the bar collapses.
+                final top = MediaQuery.paddingOf(context).top;
+                final t = ((box.maxHeight - top - kToolbarHeight) / (280 - kToolbarHeight)).clamp(0.0, 1.0);
+                return FlexibleSpaceBar(
+                  centerTitle: false,
+                  expandedTitleScale: 1.6,
+                  titlePadding: EdgeInsetsDirectional.only(start: 56 - 36 * t, end: 20, bottom: 14),
+                  title: Text(s.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Art(path: s.art['backdrop'], title: s.title, radius: 0, label: ''),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55141312), Palette.bg]),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
           SliverPadding(
@@ -153,6 +162,7 @@ class EpisodeRow extends StatelessWidget {
       color: current || playing ? Palette.raise : Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onToggle,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Row(
@@ -188,11 +198,10 @@ class EpisodeRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onToggle != null)
-                IconButton(
-                  tooltip: p?.watched == true ? 'Mark as not watched' : 'Mark as watched',
-                  onPressed: onToggle,
-                  icon: Icon(p?.watched == true ? Icons.check_circle : Icons.radio_button_unchecked, color: Palette.muted),
+              if (p?.watched == true && !playing)
+                const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: Icon(Icons.check_rounded, size: 20, color: Palette.muted),
                 ),
             ],
           ),
